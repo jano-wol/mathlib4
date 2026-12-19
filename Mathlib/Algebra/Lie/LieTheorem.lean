@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Weights.Basic
 public import Mathlib.LinearAlgebra.Basis.Flag
-public import Mathlib.LinearAlgebra.Matrix.Triangular
+public import Mathlib.LinearAlgebra.Matrix.BlockTriangularFrom
 
 import Mathlib.RingTheory.Finiteness.Nilpotent
 
@@ -651,10 +651,10 @@ theorem lie_class2 {ι : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder ι]
     obtain ⟨x, y, rfl⟩ := hz
     rw [LieHom.map_lie, Ring.lie_def, map_sub,
       LinearMap.toMatrix_mul B, LinearMap.toMatrix_mul B]
-    exact (h x).commutator (h y)
+    exact (h x).lie (h y)
   | zero =>
     simp only [map_zero]
-    exact Matrix.isStrictlyUpperTriangular_zero
+    exact Matrix.StrictBlockTriangular.zero
   | add x y hx hy ihx ihy =>
     simp only [map_add]
     exact ihx.add ihy
@@ -802,7 +802,9 @@ theorem isNilpotent_of_toMatrix_strictTriangular
     {ι : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder ι]
     (B : Basis ι k V) (f : V →ₗ[k] V)
     (h : Matrix.IsStrictlyUpperTriangular (LinearMap.toMatrix B B f)) : _root_.IsNilpotent f := by
-  exact (IsNilpotent.map_iff (LinearMap.toMatrixAlgEquiv B).injective).mp h.isNilpotent
+  let : LocallyFiniteOrder ι := Fintype.toLocallyFiniteOrder
+  exact (IsNilpotent.map_iff (LinearMap.toMatrixAlgEquiv B).injective).mp
+    ((Matrix.isUpperTriangularFrom_one_iff.mpr h).isNilpotent le_rfl)
 
 /-- Engel's theorem expressed as the existence of a simultaneous strictly upper triangular basis. -/
 theorem isNilpotent_iff_exists_basis_isStrictlyUpperTriangular

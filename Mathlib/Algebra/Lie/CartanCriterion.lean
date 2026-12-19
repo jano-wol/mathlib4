@@ -258,17 +258,13 @@ private lemma strictTriangular_of_charpoly_eq_X_pow
     (h : (toMatrix B B f).IsUpperTriangular)
     (hc : f.charpoly = X ^ finrank K V) :
     Matrix.IsStrictlyUpperTriangular (toMatrix B B f) := by
-  have hd (i : ι) : toMatrix B B f i i = 0 := by
-    have he : ((toMatrix B B f).charpoly).eval (toMatrix B B f i i) = 0 := by
-      rw [Matrix.charpoly_of_isUpperTriangular _ h, Polynomial.eval_prod]
-      exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp)
-    rw [f.charpoly_toMatrix B, hc, Polynomial.eval_pow, Polynomial.eval_X] at he
-    exact (eq_zero_of_pow_eq_zero he)
-  intro i j hij
-  rcases hij.eq_or_lt with he | he
-  · subst j
-    exact hd i
-  · exact h he
+  refine Matrix.strictBlockTriangular_iff_blockTriangular_and_eq_zero.mpr ⟨h, ?_⟩
+  rintro i j rfl
+  have he : ((toMatrix B B f).charpoly).eval (toMatrix B B f i i) = 0 := by
+    rw [Matrix.charpoly_of_isUpperTriangular _ h, Polynomial.eval_prod]
+    exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp)
+  rw [f.charpoly_toMatrix B, hc, Polynomial.eval_pow, Polynomial.eval_X] at he
+  exact eq_zero_of_pow_eq_zero he
 
 section
 variable {K L : Type*} [Field K] [CharZero K] [IsAlgClosed K]
@@ -283,19 +279,11 @@ private lemma killingForm_lie_of_solvable_ideal (I : LieIdeal K L) [IsSolvable I
   let rS : S := ⟨r, (show I.toSubmodule ≤ I.toSubmodule ⊔ K ∙ a from le_sup_left) hr⟩
   let aS : S := ⟨a, (show K ∙ a ≤ I.toSubmodule ⊔ K ∙ a from le_sup_right)
     (Submodule.mem_span_singleton_self a)⟩
-  have hz : ⁅rS,aS⁆ ∈ derivedSeries K S 1 := by
-    rw [derivedSeries_def, show (1 : ℕ) = 0 + 1 from rfl,
-      derivedSeriesOfIdeal_succ, derivedSeriesOfIdeal_zero]
-    exact LieSubmodule.lie_mem_lie (LieSubmodule.mem_top _) (LieSubmodule.mem_top _)
-  have hs := LieModule.lie_class2 K S (V := L) B hB ⟨⁅rS,aS⁆, hz⟩
-  change Matrix.IsStrictlyUpperTriangular (toMatrix B B (ad K L ⁅r,a⁆)) at hs
+  have hs : (toMatrix B B (ad K L ⁅r,a⁆)).IsStrictlyUpperTriangular := by
+    rw [LieHom.map_lie, Ring.lie_def, map_sub, toMatrix_mul B, toMatrix_mul B]
+    exact (hB rS).lie (hB aS)
   have hc : (ad K L ⁅r,a⁆).charpoly = X ^ finrank K L := by
-    rw [← (ad K L ⁅r,a⁆).charpoly_toMatrix B]
-    have hupper : (toMatrix B B (ad K L ⁅r,a⁆)).IsUpperTriangular :=
-      fun i j hij => hs hij.le
-    rw [Matrix.charpoly_of_isUpperTriangular _ hupper]
-    simp only [hs le_rfl, map_zero, sub_zero, Finset.prod_const, Finset.card_univ,
-      Fintype.card_fin]
+    rw [← (ad K L ⁅r,a⁆).charpoly_toMatrix B, hs.charpoly_eq, Fintype.card_fin]
   let T := idealSupSpan I b
   have : IsSolvable T := idealSupSpan_solvable I b
   obtain ⟨C, hC⟩ := LieModule.lie_class K T (V := L) (Module.finBasis K L)
@@ -306,8 +294,7 @@ private lemma killingForm_lie_of_solvable_ideal (I : LieIdeal K L) [IsSolvable I
   have hstrict := strictTriangular_of_charpoly_eq_X_pow C (ad K L ⁅r,a⁆) (hC zT) hc
   rw [← LieModule.traceForm_apply_lie_apply K L L, killingForm_apply_apply,
     trace_eq_matrix_trace K C, toMatrix_comp C C C]
-  rw [Matrix.trace_mul_comm]
-  exact ((hC bT).mul_strictlyUpperTriangular hstrict).trace_eq_zero
+  exact (hstrict.mul_blockTriangular (hC bT)).trace_eq_zero
 end
 
 private lemma killingForm_eq_zero_of_solvable_ideal_aux
