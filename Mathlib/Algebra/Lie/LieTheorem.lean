@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Lie.Rank
 public import Mathlib.Algebra.Lie.Weights.Basic
 
+import Mathlib.LinearAlgebra.Basis.Flag
+import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.RingTheory.Finiteness.Nilpotent
 
 /-!
@@ -537,11 +539,45 @@ theorem my_proof_this
       grind
     exact Fh1 in3
 
+open Module Submodule Set in
+/-- Lie's theorem in matrix form, with a basis indexed by any finite linear order
+of the correct cardinality. -/
 theorem lie_class {ι : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder ι] [IsSolvable L]
-    [LieModule.IsTriangularizable k L V] :
-    ∃ (B : Module.Basis ι k V), ∀ (x : L),
-      (LinearMap.toMatrix B B (toEnd k L V x)).IsUpperTriangular := by
-  sorry
+    [LieModule.IsTriangularizable k L V] (hι : Fintype.card ι = finrank k V) :
+    ∃ B : Basis ι k V, ∀ x : L, (LinearMap.toMatrix B B (toEnd k L V x)).IsUpperTriangular := by
+  obtain ⟨F, hdim, hmono⟩ := my_proof_this k L V
+  let n := finrank k V
+  have hd (i) : finrank k (F i).toSubmodule = i.val := hdim i
+  have hlt (i : Fin n) : (F i.castSucc).toSubmodule < (F i.succ).toSubmodule :=
+    hmono i.castSucc_lt_succ
+  -- Choose one new vector at each step of the invariant flag.
+  choose v hv hv' using fun i ↦ exists_mem_notMem_of_lt (hlt i)
+  have hspan (i : Fin (n + 1)) : span k (v '' {j | j.castSucc < i}) = (F i).toSubmodule := by
+    induction i using Fin.induction with
+    | zero => simp [Submodule.finrank_eq_zero.mp (hd 0)]
+    | succ i ih =>
+      have he : {j : Fin n | j.castSucc < i.succ} = insert i {j | j.castSucc < i.castSucc} := by
+        ext
+        simp [le_iff_eq_or_lt]
+      rw [he, image_insert_eq, span_insert, ih, sup_comm]
+      apply Submodule.eq_of_le_of_finrank_eq
+        (sup_le (hlt i).le ((span_singleton_le_iff_mem _ _).mpr (hv i)))
+      rw [finrank_sup_span_singleton (hv' i), hd, hd]
+      rfl
+  have htop : span k (Set.range v) = ⊤ := by
+    simpa [Submodule.eq_top_of_finrank_eq (hd (Fin.last n))] using hspan (Fin.last n)
+  let B := basisOfTopLeSpanOfCardEqFinrank v htop.ge (Fintype.card_fin n)
+  have hB (i) : B.flag i = (F i).toSubmodule := by simpa [B, Basis.flag] using hspan i
+  -- The image of the j-th basis vector lies in the span of the first j + 1 vectors.
+  have htri (x : L) : (LinearMap.toMatrix B B (toEnd k L V x)).IsUpperTriangular := by
+    intro i j hij
+    rw [LinearMap.toMatrix_apply]
+    apply B.mem_flag_iff_repr_eq_zero.mp _ i (Fin.succ_le_castSucc_iff.mpr hij)
+    rw [hB]
+    exact (F j.succ).lie_mem (by simpa [B] using hv j)
+  let e := Fintype.orderIsoFinOfCardEq ι hι
+  refine ⟨B.reindex e.toEquiv, fun x i j hij ↦ ?_⟩
+  simpa [LinearMap.toMatrix_apply] using htri x (e.symm.strictMono hij)
 
 def StrictTriangular {ι : Type*} [LE ι] (M : Matrix ι ι k) : Prop :=
   ∀ ⦃i j⦄, j <= i → M i j = 0
