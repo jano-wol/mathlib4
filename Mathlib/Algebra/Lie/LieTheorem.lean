@@ -451,14 +451,12 @@ theorem my_proof_this
           exact
             (LieSubmodule.toSubmodule_le_toSubmodule g (LieSubmodule.comap f (E m))).mp fun ⦃x⦄ a ↦
               mmmm2 (mke a)
-        dsimp [fr]
-        have : (fr.ker) = g.toSubmodule := by sorry
+        dsimp only [fr]
+        rw [LinearMap.ker_domRestrict, ← LieModuleHom.ker_toSubmodule, tttv]
+        exact (Submodule.comapSubtypeEquivOfLe
+          (show g.toSubmodule ≤ (F m).toSubmodule from mkee)).finrank_eq.trans tt
       rw [pt1, pt2] at pt
-      rw [pt]
-      subst this
-      simp_all only [ne_eq, LieSubmodule.mk_eq_zero, not_false_eq_true]
-      simp_all only [gt_iff_lt]
-      aesop
+      exact pt.symm
     have Fh1 : StrictMono F := by
       intro x y hxy
       have k : E x ≤ E y := by
