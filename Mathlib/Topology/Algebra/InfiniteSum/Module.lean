@@ -56,8 +56,6 @@ lemma tsum_const_smul'' {γ : Type*} [DivisionSemiring γ] [Module γ α] [Conti
 
 end ConstSMul
 
-
-
 variable {ι κ R R₂ M M₂ : Type*}
 
 section SMulConst
@@ -165,7 +163,7 @@ theorem ContinuousLinearEquiv.tsum_eq_iff [T2Space M] [T2Space M₂]
     refine ⟨?_, fun H ↦ ?_⟩
     · rintro rfl
       simp
-    · simpa using congr_arg (fun z ↦ e z) H
+    · simpa using congr(e $H)
 
 protected theorem ContinuousLinearEquiv.map_tsum [T2Space M] [T2Space M₂]
     {f : ι → M} (e : M ≃SL[σ] M₂) : e (∑'[L] z, f z) = ∑'[L] z, e (f z) := by
@@ -173,8 +171,6 @@ protected theorem ContinuousLinearEquiv.map_tsum [T2Space M] [T2Space M₂]
   rw [e.symm_apply_apply _]
 
 end HasSum
-
-
 
 section automorphize
 
@@ -191,7 +187,7 @@ noncomputable def MulAction.automorphize [Group α] [MulAction α β] (f : β �
   refine @Quotient.lift _ _ (_) (fun b ↦ ∑' (a : α), f (a • b)) ?_
   intro b₁ b₂ ⟨a, (ha : a • b₂ = b₁)⟩
   rw [← ha]
-  convert! (Equiv.mulRight a).tsum_eq (fun a' ↦ f (a' • b₂)) using 1
+  convert (Equiv.mulRight a).tsum_eq (fun a' ↦ f (a' • b₂)) using 1
   simp only [Equiv.coe_mulRight]
   congr
   ext
