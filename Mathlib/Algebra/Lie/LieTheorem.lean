@@ -254,10 +254,13 @@ theorem exists_nontrivial_weightSpace_of_isSolvable
     apply hv (toEndo x)
   · simpa using hv0
 
+omit [CharZero k] in
+/-- It suffices to have a common eigenvector in each nonzero quotient of `V`. -/
 theorem my_proof_this
-    [IsSolvable L] [LieModule.IsTriangularizable k L V] :
-    ∃ f : Fin (Module.finrank k V + 1) → LieSubmodule k L V, (∀ n, Module.finrank k (f n) = n.1) ∧
-      StrictMono f := by
+    (h : ∀ N : LieSubmodule k L V, Nontrivial (V ⧸ N) →
+      ∃ χ : Module.Dual k L, Nontrivial (weightSpace (V ⧸ N) χ)) :
+    ∃ f : Fin (Module.finrank k V + 1) → LieSubmodule k L V,
+      (∀ i, Module.finrank k (f i) = i.val) ∧ StrictMono f := by
   induction hn : Module.finrank k V generalizing V with
   | zero =>
   · let f : Fin 1 → LieSubmodule k L V
@@ -312,7 +315,23 @@ theorem my_proof_this
         grind
       rw [this.1, this.2]
       simp_all only [Nat.reduceAdd, Fin.isValue, zero_add, zero_lt_one, bot_lt_top, f]
-    obtain ⟨r, h⟩ := exists_nontrivial_weightSpace_of_isSolvable k L V
+    -- Apply the quotient hypothesis to the kernel of a surjection, using V / ker q ≃ W.
+    have weightSpaceOfSurjective {W : Type _} [AddCommGroup W] [Module k W]
+        [LieRingModule L W] [LieModule k L W] [Nontrivial W]
+        (q : V →ₗ⁅k,L⁆ W) (hq : Function.Surjective q) :
+        ∃ χ : Module.Dual k L, Nontrivial (weightSpace W χ) := by
+      let e : (V ⧸ q.ker) ≃ₗ[k] W := q.toLinearMap.quotKerEquivOfSurjective hq
+      obtain ⟨χ, hχ⟩ := h q.ker e.symm.injective.nontrivial
+      obtain ⟨⟨v, hv⟩, hv₀⟩ := exists_ne (0 : weightSpace (V ⧸ q.ker) χ)
+      refine ⟨χ, nontrivial_of_ne ⟨e v, ?_⟩ 0 ?_⟩
+      · rw [mem_weightSpace] at hv ⊢
+        intro x
+        rw [← map_smul, ← hv]
+        obtain ⟨w, rfl⟩ := LieSubmodule.Quotient.surjective_mk' q.ker v
+        exact (q.map_lie x w).symm
+      · simpa using hv₀
+    obtain ⟨r, hr⟩ := weightSpaceOfSurjective
+      (LieModuleHom.id : V →ₗ⁅k,L⁆ V) Function.surjective_id
     obtain ⟨⟨v, hv⟩, hv0⟩ := exists_ne (0 : weightSpace V r)
     have : v ≠ 0 := by
       simp_all only [ne_eq, LieSubmodule.mk_eq_zero, not_false_eq_true]
@@ -383,38 +402,15 @@ theorem my_proof_this
         rw [goal]
         exact hpos
       exact Module.nontrivial_of_finrank_pos k
-    have _j : IsTriangularizable k L (V ⧸ g) := by
-      let q : V →ₗ[k] V ⧸ g := (LieSubmodule.Quotient.mk' g).toLinearMap
-      have hq : Function.Surjective q := LieSubmodule.Quotient.surjective_mk' g
-      constructor
-      intro x
-      have rr : IsTriangularizable k L V := by
-        infer_instance
-      have tt : ∀ x, ⨆ φ, (toEnd k L V x).maxGenEigenspace φ = ⊤ := by
-        exact rr.maxGenEigenspace_eq_top
-      have m : ⨆ φ, (toEnd k L V x).maxGenEigenspace φ = ⊤ := by
-        exact tt x
-      apply top_unique
-      calc
-        ⊤ = Submodule.map q ⊤ := by
-          simp only [Submodule.map_top]
-          have := (LinearMap.range_eq_top_of_surjective q hq)
-          exact this.symm
-        _ = Submodule.map q (⨆ φ, (toEnd k L V x).maxGenEigenspace φ) := by
-          rw [tt]
-        _ = ⨆ φ, Submodule.map q ((toEnd k L V x).maxGenEigenspace φ) := by
-          simp only [Submodule.map_iSup]
-        _ ≤ ⨆ φ, ((toEnd k L (V ⧸ g)) x).maxGenEigenspace φ := by
-          apply iSup_mono
-          intro μ
-          apply Module.End.map_genEigenspace_le q
-          exact LieSubmodule.Quotient.toEnd_comp_mk' g x
-    have ihh := ih (V ⧸ g) goal
+    have ihh := ih (V ⧸ g) (by
+      intro N hN
+      exact weightSpaceOfSurjective ((LieSubmodule.Quotient.mk' N).comp f)
+        ((LieSubmodule.Quotient.surjective_mk' N).comp hqf)) goal
+    clear weightSpaceOfSurjective h ih
     obtain ⟨E, ⟨a1, a2⟩⟩ := ihh
     let F : Fin (n + 1) → LieSubmodule k L V := by
       intro a
       exact LieSubmodule.comap f (E a)
-
     have Fh0 (m : Fin (n + 1)) : Module.finrank k (F m) = m + 1 := by
       have help : LieSubmodule.map f (F m) = E m := by
         exact LieSubmodule.map_comap_eq (E m) f fun ⦃x⦄ a ↦ hqf x
@@ -539,13 +535,15 @@ theorem my_proof_this
       grind
     exact Fh1 in3
 
+omit [CharZero k] [Nontrivial V] in
 open Module Submodule Set in
-/-- Lie's theorem in matrix form, with a basis indexed by any finite linear order
-of the correct cardinality. -/
-theorem lie_class {ι : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder ι] [IsSolvable L]
-    [LieModule.IsTriangularizable k L V] (hι : Fintype.card ι = finrank k V) :
+/-- A complete invariant flag gives a common upper triangular basis. -/
+theorem exists_basis_isUpperTriangular_of_flag
+    {ι : Type*} [Fintype ι] [LinearOrder ι] (hι : Fintype.card ι = finrank k V)
+    (hf : ∃ f : Fin (finrank k V + 1) → LieSubmodule k L V,
+      (∀ i, finrank k (f i) = i.val) ∧ StrictMono f) :
     ∃ B : Basis ι k V, ∀ x : L, (LinearMap.toMatrix B B (toEnd k L V x)).IsUpperTriangular := by
-  obtain ⟨F, hdim, hmono⟩ := my_proof_this k L V
+  obtain ⟨F, hdim, hmono⟩ := hf
   let n := finrank k V
   have hd (i) : finrank k (F i).toSubmodule = i.val := hdim i
   have hlt (i : Fin n) : (F i.castSucc).toSubmodule < (F i.succ).toSubmodule :=
@@ -578,6 +576,80 @@ theorem lie_class {ι : Type*} [Fintype ι] [DecidableEq ι] [LinearOrder ι] [I
   let e := Fintype.orderIsoFinOfCardEq ι hι
   refine ⟨B.reindex e.toEquiv, fun x i j hij ↦ ?_⟩
   simpa [LinearMap.toMatrix_apply] using htri x (e.symm.strictMono hij)
+
+open Module in
+/-- Lie's theorem in matrix form, with a basis indexed by any finite linear order
+of the correct cardinality. -/
+theorem lie_class_of_card_eq_finrank {ι : Type*} [Fintype ι] [LinearOrder ι]
+    [IsSolvable L] [LieModule.IsTriangularizable k L V] (hι : Fintype.card ι = finrank k V) :
+    ∃ B : Basis ι k V, ∀ x : L, (LinearMap.toMatrix B B (toEnd k L V x)).IsUpperTriangular := by
+  apply exists_basis_isUpperTriangular_of_flag k L V hι
+  apply my_proof_this k L V
+  intro N hN
+  have : IsTriangularizable k L (V ⧸ N) := by
+    let q := (LieSubmodule.Quotient.mk' N).toLinearMap
+    have hq : Function.Surjective q := LieSubmodule.Quotient.surjective_mk' N
+    refine ⟨fun x ↦ top_unique ?_⟩
+    calc
+      ⊤ = Submodule.map q ⊤ := by rw [Submodule.map_top, LinearMap.range_eq_top_of_surjective q hq]
+      _ = Submodule.map q (⨆ μ, (toEnd k L V x).maxGenEigenspace μ) := by
+        rw [IsTriangularizable.maxGenEigenspace_eq_top]
+      _ ≤ ⨆ μ, (toEnd k L (V ⧸ N) x).maxGenEigenspace μ := by
+        rw [Submodule.map_iSup]
+        exact iSup_mono fun μ ↦ Module.End.map_genEigenspace_le q
+          (LieSubmodule.Quotient.toEnd_comp_mk' N x) μ ⊤
+  exact exists_nontrivial_weightSpace_of_isSolvable k L (V ⧸ N)
+
+open Module in
+/-- **Lie's theorem** in matrix form. All elements of `L` act by upper triangular matrices
+in a common basis of `V`. -/
+theorem lie_class [IsSolvable L] [LieModule.IsTriangularizable k L V] :
+    ∃ B : Basis (Fin (finrank k V)) k V, ∀ x : L,
+      (LinearMap.toMatrix B B (toEnd k L V x)).IsUpperTriangular :=
+  lie_class_of_card_eq_finrank k L V (Fintype.card_fin _)
+
+omit [CharZero k] in
+open Module in
+/-- Engel's theorem in matrix form, with a basis indexed by any finite linear order
+of the correct cardinality. -/
+theorem engel_class_of_card_eq_finrank {ι : Type*} [Fintype ι] [LinearOrder ι]
+    (h : ∀ x, _root_.IsNilpotent (toEnd k L V x)) (hι : Fintype.card ι = finrank k V) :
+    ∃ B : Basis ι k V, ∀ x : L,
+      (LinearMap.toMatrix B B (toEnd k L V x)).IsStrictlyUpperTriangular := by
+  have : IsNilpotent L V := (isNilpotent_iff_forall' (R := k)).mpr h
+  obtain ⟨B, hB⟩ := exists_basis_isUpperTriangular_of_flag k L V hι (by
+    apply my_proof_this k L V
+    intro N hN
+    have : IsNilpotent L (V ⧸ N) := by
+      obtain ⟨n, hn⟩ := IsNilpotent.nilpotent k L V
+      exact (isNilpotent_quotient_iff k L V N).mpr ⟨n, hn.le.trans bot_le⟩
+    use 0
+    have hzero : weightSpace (V ⧸ N) (0 : Module.Dual k L) = maxTrivSubmodule k L (V ⧸ N) := by
+      ext v
+      simp [mem_weightSpace, mem_maxTrivSubmodule]
+    rw [hzero]
+    exact nontrivial_max_triv_of_isNilpotent k L (V ⧸ N))
+  refine ⟨B, fun x ↦ ?_⟩
+  let A := LinearMap.toMatrix B B (toEnd k L V x)
+  have hpow (n : ℕ) : (A ^ n).diag = A.diag ^ n := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ, Matrix.IsUpperTriangular.diag_mul ((hB x).pow n) (hB x), ih, pow_succ]
+  obtain ⟨n, hn⟩ := (LinearMap.isNilpotent_toMatrix_iff B _).mpr (h x)
+  refine Matrix.strictBlockTriangular_iff_blockTriangular_and_eq_zero.mpr ⟨hB x, ?_⟩
+  rintro i j rfl
+  apply eq_zero_of_pow_eq_zero (n := n)
+  simpa [A, hn] using congrFun (hpow n).symm i
+
+omit [CharZero k] in
+open Module in
+/-- **Engel's theorem** in matrix form. If every element of `L` acts nilpotently, all act
+by strictly upper triangular matrices in a common basis of `V`. -/
+theorem engel_class (h : ∀ x, _root_.IsNilpotent (toEnd k L V x)) :
+    ∃ B : Basis (Fin (finrank k V)) k V, ∀ x : L,
+      (LinearMap.toMatrix B B (toEnd k L V x)).IsStrictlyUpperTriangular :=
+  engel_class_of_card_eq_finrank k L V h (Fintype.card_fin _)
 
 def StrictTriangular {ι : Type*} [LE ι] (M : Matrix ι ι k) : Prop :=
   ∀ ⦃i j⦄, j <= i → M i j = 0
