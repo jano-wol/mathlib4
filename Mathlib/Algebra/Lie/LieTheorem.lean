@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Lie.Weights.Basic
 
+import Mathlib.LinearAlgebra.Basis.Flag
+import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.RingTheory.Finiteness.Nilpotent
 
 /-!
@@ -250,6 +252,403 @@ theorem exists_nontrivial_weightSpace_of_isSolvable
     intro x
     apply hv (toEndo x)
   · simpa using hv0
+
+omit [CharZero k] in
+/-- It suffices to have a common eigenvector in each nonzero quotient of `V`. -/
+theorem my_proof_this
+    (h : ∀ N : LieSubmodule k L V, Nontrivial (V ⧸ N) →
+      ∃ χ : Module.Dual k L, Nontrivial (weightSpace (V ⧸ N) χ)) :
+    ∃ f : Fin (Module.finrank k V + 1) → LieSubmodule k L V,
+      (∀ i, Module.finrank k (f i) = i.val) ∧ StrictMono f := by
+  induction hn : Module.finrank k V generalizing V with
+  | zero =>
+  · let f : Fin 1 → LieSubmodule k L V
+    | 0 => ⊥
+    have m : f 0 = ⊥ := by
+      exact (LieSubmodule.toSubmodule_eq_bot (f 0)).mp rfl
+    use f
+    constructor
+    · intro n
+      let qq := Set.range f
+      have mm2 (s : Fin 1) : s = 0 := by exact Fin.fin_one_eq_zero s
+      have mm1 (s : Fin 1) : f s = ⊥ := by
+        have := mm2 s
+        rw [this]
+      rw [mm1]
+      have tt : Module.finrank k (⊥ : LieSubmodule k L V) = 0 := by
+        exact Module.finrank_eq_zero_of_subsingleton k (⊥ : LieSubmodule k L V)
+      rw [tt]
+      rw [mm2 n]
+      exact Nat.eq_of_beq_eq_true rfl
+    intro p q
+    have p0 := Fin.fin_one_eq_zero p
+    have q0 := Fin.fin_one_eq_zero q
+    intro c
+    rw [p0, q0] at c
+    have := Nat.not_succ_le_zero 0 c
+    contradiction
+  | succ n ih =>
+    rcases Nat.eq_zero_or_pos n with h | hpos
+    · rw [h]
+      let f : Fin 2 → LieSubmodule k L V
+      | 0 => ⊥
+      | 1 => ⊤
+      use f
+      constructor
+      · intro i
+        have mm : i = 0 ∨ i = 1 := by
+          grind
+        rcases mm with hz | hz1
+        · rw [hz]
+          apply finrank_bot
+        rw [hz1]
+        simp only [Fin.isValue, Nat.reduceAdd, Fin.coe_ofNat_eq_mod, Nat.mod_succ]
+        dsimp [f]
+        rw [h] at hn
+        simp only [zero_add] at hn
+        have := finrank_top k V
+        rw [hn] at this
+        exact this
+      intro p q hpq
+      have : p = 0 ∧ q = 1 := by
+        grind
+      rw [this.1, this.2]
+      simp_all only [Nat.reduceAdd, Fin.isValue, zero_add, zero_lt_one, bot_lt_top, f]
+    -- Apply the quotient hypothesis to the kernel of a surjection, using V / ker q ≃ W.
+    have weightSpaceOfSurjective {W : Type _} [AddCommGroup W] [Module k W]
+        [LieRingModule L W] [LieModule k L W] [Nontrivial W]
+        (q : V →ₗ⁅k,L⁆ W) (hq : Function.Surjective q) :
+        ∃ χ : Module.Dual k L, Nontrivial (weightSpace W χ) := by
+      let e : (V ⧸ q.ker) ≃ₗ[k] W := q.toLinearMap.quotKerEquivOfSurjective hq
+      obtain ⟨χ, hχ⟩ := h q.ker e.symm.injective.nontrivial
+      obtain ⟨⟨v, hv⟩, hv₀⟩ := exists_ne (0 : weightSpace (V ⧸ q.ker) χ)
+      refine ⟨χ, nontrivial_of_ne ⟨e v, ?_⟩ 0 ?_⟩
+      · rw [mem_weightSpace] at hv ⊢
+        intro x
+        rw [← map_smul, ← hv]
+        obtain ⟨w, rfl⟩ := LieSubmodule.Quotient.surjective_mk' q.ker v
+        exact (q.map_lie x w).symm
+      · simpa using hv₀
+    obtain ⟨r, hr⟩ := weightSpaceOfSurjective
+      (LieModuleHom.id : V →ₗ⁅k,L⁆ V) Function.surjective_id
+    obtain ⟨⟨v, hv⟩, hv0⟩ := exists_ne (0 : weightSpace V r)
+    have : v ≠ 0 := by
+      simp_all only [ne_eq, LieSubmodule.mk_eq_zero, not_false_eq_true]
+    let g : LieSubmodule k L V := {
+      carrier := {s • v | s : k}
+      add_mem' := by
+        intro x y c d
+        simp only [Set.mem_ofPred_eq] at c
+        simp only [Set.mem_ofPred_eq] at d
+        simp only [Set.mem_ofPred_eq]
+        obtain ⟨p, pp⟩ := c
+        obtain ⟨q, qq⟩ := d
+        use p + q
+        rw [add_smul, pp, qq]
+      zero_mem' := by
+        simp
+      smul_mem' := by
+        intro x y c
+        simp only [Set.mem_ofPred_eq] at c
+        simp only [Set.mem_ofPred_eq]
+        obtain ⟨p, pp⟩ := c
+        use p • x
+        rw [← pp, smul_comm]
+        exact smul_assoc p x v
+      lie_mem := by
+        intro x y hx
+        simp only [Set.mem_ofPred_eq] at hx
+        simp only [Set.mem_ofPred_eq]
+        obtain ⟨p, pp⟩ := hx
+        rw [← pp]
+        simp only [lie_smul]
+        have : ⁅x, v⁆ = (r x) • v := by
+          exact (mem_weightSpace r v).1 hv x
+        rw [this]
+        use p • r x
+        exact smul_assoc p (r x) v
+    }
+    have tt : Module.finrank k g.toSubmodule = 1 := by
+      refine Module.rank_eq_one_iff_finrank_eq_one.mp ?_
+      refine rank_eq_one_iff.mpr ?_
+      let vg : g := {
+        val := by
+          exact v
+        property := by
+          use 1
+          exact one_smul k v
+      }
+      use vg
+      constructor
+      · exact Subtype.coe_ne_coe.mp this
+      intro w
+      obtain ⟨h1, ⟨h2, h3⟩⟩ := w
+      use h2
+      exact SetLike.coe_eq_coe.mp h3
+    let f : V →ₗ⁅k,L⁆ V ⧸ g := by
+      exact LieSubmodule.Quotient.mk' g
+    have hqf : Function.Surjective f := LieSubmodule.Quotient.surjective_mk' g
+    --have cc : f.ker = g := by
+    --  exact LieSubmodule.Quotient.mk'_ker g
+    --have cc2 := LieSubmodule.Quotient.range_mk' g
+    have := Submodule.finrank_quotient_add_finrank g.toSubmodule
+    rw [hn] at this
+    rw [tt] at this
+    simp only [Nat.add_right_cancel_iff] at this
+    have goal : Module.finrank k (V ⧸ g) = n := this
+    have _i : Nontrivial (V ⧸ g) := by
+      have k : Module.finrank k (V ⧸ g) > 0 := by
+        rw [goal]
+        exact hpos
+      exact Module.nontrivial_of_finrank_pos k
+    have ihh := ih (V ⧸ g) (by
+      intro N hN
+      exact weightSpaceOfSurjective ((LieSubmodule.Quotient.mk' N).comp f)
+        ((LieSubmodule.Quotient.surjective_mk' N).comp hqf)) goal
+    clear weightSpaceOfSurjective h ih
+    obtain ⟨E, ⟨a1, a2⟩⟩ := ihh
+    let F : Fin (n + 1) → LieSubmodule k L V := by
+      intro a
+      exact LieSubmodule.comap f (E a)
+    have Fh0 (m : Fin (n + 1)) : Module.finrank k (F m) = m + 1 := by
+      have help : LieSubmodule.map f (F m) = E m := by
+        exact LieSubmodule.map_comap_eq (E m) f fun ⦃x⦄ a ↦ hqf x
+      let fr := LinearMap.domRestrict f.toLinearMap (F m)
+      have pt := LinearMap.finrank_range_add_finrank_ker fr
+      have pt1 : Module.finrank k fr.range = m := by
+        have : fr.range = E m := by
+          rw [← help]
+          dsimp [fr]
+          aesop
+        rw [this]
+        have tt := a1 m
+        exact tt
+      have pt2 : Module.finrank k fr.ker = 1 := by
+        have mke : g ≤ f.ker := by
+          aesop
+        have tttv : f.ker = g := by
+          exact LieSubmodule.Quotient.mk'_ker g
+        have mkee : g ≤ F m := by
+          dsimp [F]
+          have ttt : f.ker = g := by
+            exact LieSubmodule.Quotient.mk'_ker g
+          have mm := ttt.symm
+          have mmmm : f.ker ≤ LieSubmodule.comap f ⊥ := by
+            exact
+              (LieSubmodule.toSubmodule_le_toSubmodule f.ker (LieSubmodule.comap f ⊥)).mp
+                fun ⦃x⦄ a ↦ a
+          have mmmm2 : LieSubmodule.comap f ⊥ ≤ LieSubmodule.comap f (E m) := by
+            have mmmm3 : (LieSubmodule.comap f ⊥).toSubmodule ≤
+                (LieSubmodule.comap f (E m)).toSubmodule := by
+              aesop
+            exact
+              (LieSubmodule.toSubmodule_le_toSubmodule (LieSubmodule.comap f ⊥)
+                    (LieSubmodule.comap f (E m))).mp
+                mmmm3
+          exact
+            (LieSubmodule.toSubmodule_le_toSubmodule g (LieSubmodule.comap f (E m))).mp fun ⦃x⦄ a ↦
+              mmmm2 (mke a)
+        dsimp only [fr]
+        rw [LinearMap.ker_domRestrict, ← LieModuleHom.ker_toSubmodule, tttv]
+        exact (Submodule.comapSubtypeEquivOfLe
+          (show g.toSubmodule ≤ (F m).toSubmodule from mkee)).finrank_eq.trans tt
+      rw [pt1, pt2] at pt
+      exact pt.symm
+    have Fh1 : StrictMono F := by
+      intro x y hxy
+      have k : E x ≤ E y := by
+        have := a2 hxy
+        exact Std.le_of_lt (a2 hxy)
+      have := Submodule.comap_mono (f := f.toLinearMap) k
+      dsimp [F]
+      have s1 : LieSubmodule.comap f (E x) ≤ LieSubmodule.comap f (E y) := by
+        exact
+          (LieSubmodule.toSubmodule_le_toSubmodule (LieSubmodule.comap f (E x))
+                (LieSubmodule.comap f (E y))).mp
+            this
+      have s15 : F x ≠ F y := by
+        intro hc
+        have s1 := Fh0 x
+        have s2 := Fh0 y
+        rw [hc] at s1
+        rw [s1] at s2
+        grind
+      have s2 : LieSubmodule.comap f (E x) ≠ LieSubmodule.comap f (E y) := by
+        apply s15
+      exact Std.lt_of_le_of_ne this s2
+    let ff : Fin (n + 2) → LieSubmodule k L V := Fin.cons ⊥ F
+    have ff0 : ff 0 = ⊥ := by
+          exact (LieSubmodule.toSubmodule_eq_bot (ff 0)).mp rfl
+    have ffpos (m : Fin (n + 2)) (h1 : m ≠ 0) : ∃(p : Fin (n + 1)), ff m = F p ∧ m = p.succ := by
+      have keyvvv : ∃(i : Fin (n + 1)), i.succ = m := by
+        exact Fin.exists_succ_eq_of_ne_zero h1
+      obtain ⟨p, q⟩ := keyvvv
+      use p
+      constructor
+      · rw [← q]
+        dsimp [ff]
+        simp only [Fin.cons_succ]
+      exact q.symm
+    use ff
+    constructor
+    · intro nn
+      have mr1 : nn = 0 ∨ nn ≠ 0 := by exact Decidable.eq_or_ne nn 0
+      rcases mr1 with hz | hnz
+      · rw [hz]
+        apply finrank_bot
+      obtain ⟨d1, ⟨d2, d3⟩⟩ := ffpos nn hnz
+      rw [d2]
+      rw [d3]
+      exact Nat.succ_inj.mp (congrArg Nat.succ (Fh0 d1))
+    intro x y hxy
+    have pmp : x = 0 ∨ 0 < x := by exact eq_zero_or_pos x
+    rcases pmp with pmp1 | pmp2
+    · rw [pmp1]
+      rw [ff0]
+      have t1 : Nontrivial (ff y) := by
+        have hny : y ≠ 0 := by exact Fin.ne_zero_of_lt hxy
+        obtain ⟨d1, ⟨d2, d3⟩⟩ := ffpos y hny
+        rw [d2]
+        have help := Fh0 d1
+        have help2 : Module.finrank k (F d1) > 0 := by
+          rw [help]
+          exact Nat.zero_lt_succ ↑d1
+        have help3 := Module.finrank_pos_iff (R := k) (M := F d1)
+        apply help3.1
+        exact help2
+      have t2 : ff y ≠ ⊥ := by
+        exact (LieSubmodule.nontrivial_iff_ne_bot k L V).mp t1
+      exact bot_lt_iff_ne_bot.mpr t2
+    have in1 : x ≠ 0 := by
+      exact Fin.pos_iff_ne_zero.mp pmp2
+    have in2 : y ≠ 0 := by
+      have tr: 0 < y := by
+        calc
+         0 < x := by exact pmp2
+         _ < y := by exact hxy
+      exact Fin.pos_iff_ne_zero.mp tr
+    obtain ⟨d1, ⟨d2, d3⟩⟩ := ffpos x in1
+    obtain ⟨e1, ⟨e2, e3⟩⟩ := ffpos y in2
+    rw [d2, e2]
+    have in3 : d1 < e1 := by
+      grind
+    exact Fh1 in3
+
+omit [CharZero k] [Nontrivial V] in
+open Module Submodule Set in
+/-- A complete invariant flag gives a common upper triangular basis. -/
+theorem exists_basis_isUpperTriangular_of_flag
+    {ι : Type*} [Fintype ι] [LinearOrder ι] (hι : Fintype.card ι = finrank k V)
+    (hf : ∃ f : Fin (finrank k V + 1) → LieSubmodule k L V,
+      (∀ i, finrank k (f i) = i.val) ∧ StrictMono f) :
+    ∃ B : Basis ι k V, ∀ x : L, (LinearMap.toMatrix B B (toEnd k L V x)).IsUpperTriangular := by
+  obtain ⟨F, hdim, hmono⟩ := hf
+  let n := finrank k V
+  have hd (i) : finrank k (F i).toSubmodule = i.val := hdim i
+  have hlt (i : Fin n) : (F i.castSucc).toSubmodule < (F i.succ).toSubmodule :=
+    hmono i.castSucc_lt_succ
+  -- Choose one new vector at each step of the invariant flag.
+  choose v hv hv' using fun i ↦ exists_mem_notMem_of_lt (hlt i)
+  have hspan (i : Fin (n + 1)) : span k (v '' {j | j.castSucc < i}) = (F i).toSubmodule := by
+    induction i using Fin.induction with
+    | zero => simp [Submodule.finrank_eq_zero.mp (hd 0)]
+    | succ i ih =>
+      have he : {j : Fin n | j.castSucc < i.succ} = insert i {j | j.castSucc < i.castSucc} := by
+        ext
+        simp [le_iff_eq_or_lt]
+      rw [he, image_insert_eq, span_insert, ih, sup_comm]
+      apply Submodule.eq_of_le_of_finrank_eq
+        (sup_le (hlt i).le ((span_singleton_le_iff_mem _ _).mpr (hv i)))
+      rw [finrank_sup_span_singleton (hv' i), hd, hd]
+      rfl
+  have htop : span k (Set.range v) = ⊤ := by
+    simpa [Submodule.eq_top_of_finrank_eq (hd (Fin.last n))] using hspan (Fin.last n)
+  let B := basisOfTopLeSpanOfCardEqFinrank v htop.ge (Fintype.card_fin n)
+  have hB (i) : B.flag i = (F i).toSubmodule := by simpa [B, Basis.flag] using hspan i
+  -- The image of the j-th basis vector lies in the span of the first j + 1 vectors.
+  have htri (x : L) : (LinearMap.toMatrix B B (toEnd k L V x)).IsUpperTriangular := by
+    intro i j hij
+    rw [LinearMap.toMatrix_apply]
+    apply B.mem_flag_iff_repr_eq_zero.mp _ i (Fin.succ_le_castSucc_iff.mpr hij)
+    rw [hB]
+    exact (F j.succ).lie_mem (by simpa [B] using hv j)
+  let e := Fintype.orderIsoFinOfCardEq ι hι
+  refine ⟨B.reindex e.toEquiv, fun x i j hij ↦ ?_⟩
+  simpa [LinearMap.toMatrix_apply] using htri x (e.symm.strictMono hij)
+
+open Module in
+/-- Lie's theorem in matrix form, with a basis indexed by any finite linear order
+of the correct cardinality. -/
+theorem lie_class_of_card_eq_finrank {ι : Type*} [Fintype ι] [LinearOrder ι]
+    [IsSolvable L] [LieModule.IsTriangularizable k L V] (hι : Fintype.card ι = finrank k V) :
+    ∃ B : Basis ι k V, ∀ x : L, (LinearMap.toMatrix B B (toEnd k L V x)).IsUpperTriangular := by
+  apply exists_basis_isUpperTriangular_of_flag k L V hι
+  apply my_proof_this k L V
+  intro N hN
+  have : IsTriangularizable k L (V ⧸ N) := by
+    let q := (LieSubmodule.Quotient.mk' N).toLinearMap
+    have hq : Function.Surjective q := LieSubmodule.Quotient.surjective_mk' N
+    refine ⟨fun x ↦ top_unique ?_⟩
+    calc
+      ⊤ = Submodule.map q ⊤ := by rw [Submodule.map_top, LinearMap.range_eq_top_of_surjective q hq]
+      _ = Submodule.map q (⨆ μ, (toEnd k L V x).maxGenEigenspace μ) := by
+        rw [IsTriangularizable.maxGenEigenspace_eq_top]
+      _ ≤ ⨆ μ, (toEnd k L (V ⧸ N) x).maxGenEigenspace μ := by
+        rw [Submodule.map_iSup]
+        exact iSup_mono fun μ ↦ Module.End.map_genEigenspace_le q
+          (LieSubmodule.Quotient.toEnd_comp_mk' N x) μ ⊤
+  exact exists_nontrivial_weightSpace_of_isSolvable k L (V ⧸ N)
+
+open Module in
+/-- **Lie's theorem** in matrix form. All elements of `L` act by upper triangular matrices
+in a common basis of `V`. -/
+theorem lie_class [IsSolvable L] [LieModule.IsTriangularizable k L V] :
+    ∃ B : Basis (Fin (finrank k V)) k V, ∀ x : L,
+      (LinearMap.toMatrix B B (toEnd k L V x)).IsUpperTriangular :=
+  lie_class_of_card_eq_finrank k L V (Fintype.card_fin _)
+
+omit [CharZero k] in
+open Module in
+/-- Engel's theorem in matrix form, with a basis indexed by any finite linear order
+of the correct cardinality. -/
+theorem engel_class_of_card_eq_finrank {ι : Type*} [Fintype ι] [LinearOrder ι]
+    (h : ∀ x, _root_.IsNilpotent (toEnd k L V x)) (hι : Fintype.card ι = finrank k V) :
+    ∃ B : Basis ι k V, ∀ x : L,
+      (LinearMap.toMatrix B B (toEnd k L V x)).IsStrictlyUpperTriangular := by
+  have : IsNilpotent L V := (isNilpotent_iff_forall' (R := k)).mpr h
+  obtain ⟨B, hB⟩ := exists_basis_isUpperTriangular_of_flag k L V hι (by
+    apply my_proof_this k L V
+    intro N hN
+    have : IsNilpotent L (V ⧸ N) := by
+      obtain ⟨n, hn⟩ := IsNilpotent.nilpotent k L V
+      exact (isNilpotent_quotient_iff k L V N).mpr ⟨n, hn.le.trans bot_le⟩
+    use 0
+    have hzero : weightSpace (V ⧸ N) (0 : Module.Dual k L) = maxTrivSubmodule k L (V ⧸ N) := by
+      ext v
+      simp [mem_weightSpace, mem_maxTrivSubmodule]
+    rw [hzero]
+    exact nontrivial_max_triv_of_isNilpotent k L (V ⧸ N))
+  refine ⟨B, fun x ↦ ?_⟩
+  let A := LinearMap.toMatrix B B (toEnd k L V x)
+  have hpow (n : ℕ) : (A ^ n).diag = A.diag ^ n := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ, Matrix.IsUpperTriangular.diag_mul ((hB x).pow n) (hB x), ih, pow_succ]
+  obtain ⟨n, hn⟩ := (LinearMap.isNilpotent_toMatrix_iff B _).mpr (h x)
+  refine Matrix.strictBlockTriangular_iff_blockTriangular_and_eq_zero.mpr ⟨hB x, ?_⟩
+  rintro i j rfl
+  apply eq_zero_of_pow_eq_zero (n := n)
+  simpa [A, hn] using congrFun (hpow n).symm i
+
+omit [CharZero k] in
+open Module in
+/-- **Engel's theorem** in matrix form. If every element of `L` acts nilpotently, all act
+by strictly upper triangular matrices in a common basis of `V`. -/
+theorem engel_class (h : ∀ x, _root_.IsNilpotent (toEnd k L V x)) :
+    ∃ B : Basis (Fin (finrank k V)) k V, ∀ x : L,
+      (LinearMap.toMatrix B B (toEnd k L V x)).IsStrictlyUpperTriangular :=
+  engel_class_of_card_eq_finrank k L V h (Fintype.card_fin _)
 
 end
 
