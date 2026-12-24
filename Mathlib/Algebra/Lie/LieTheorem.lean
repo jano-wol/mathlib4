@@ -5,8 +5,11 @@ Authors: Lucas Whitfield, Johan Commelin
 -/
 module
 
+public import Mathlib.Algebra.Lie.Solvable
 public import Mathlib.Algebra.Lie.Weights.Basic
 
+import Mathlib.LinearAlgebra.FreeModule.PID
+import Mathlib.LinearAlgebra.Trace
 import Mathlib.RingTheory.Finiteness.Nilpotent
 
 /-!

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.Weights.Cartan
 public import Mathlib.Data.Int.Interval
 
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
+import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.Finiteness.Nilpotent
 
 /-!

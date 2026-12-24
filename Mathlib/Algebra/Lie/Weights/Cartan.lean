@@ -6,7 +6,7 @@ Authors: Oliver Nash
 module
 
 public import Mathlib.Algebra.Lie.CartanSubalgebra
-public import Mathlib.Algebra.Lie.Weights.Basic
+public import Mathlib.Algebra.Lie.Weights.Fitting
 
 /-!
 # Weights and roots of Lie modules and Lie algebras with respect to Cartan subalgebras

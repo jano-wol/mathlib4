@@ -6,6 +6,7 @@ Authors: Oliver Nash
 module
 
 public import Mathlib.Algebra.Lie.Semisimple.Lemmas
+public import Mathlib.Algebra.Lie.Weights.GenWeightSpace
 public import Mathlib.LinearAlgebra.RootSystem.GeckConstruction.Basic
 
 import Mathlib.Algebra.Lie.Weights.Linear

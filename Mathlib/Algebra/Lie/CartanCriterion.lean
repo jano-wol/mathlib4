@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Killing
 public import Mathlib.LinearAlgebra.Lagrange
 
 import Mathlib.Algebra.Lie.AdjointAction.JordanChevalley
+import Mathlib.Algebra.Lie.Engel
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple

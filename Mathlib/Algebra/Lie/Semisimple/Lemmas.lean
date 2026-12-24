@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.LieTheorem
 public import Mathlib.Algebra.Lie.Semisimple.Basic
+public import Mathlib.LinearAlgebra.Trace
 
 /-!
 # Lemmas about semisimple Lie algebras

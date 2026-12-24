@@ -12,6 +12,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 
 import Mathlib.Algebra.DirectSum.LinearMap
+import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.PID
 
 /-!

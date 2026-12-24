@@ -5,7 +5,9 @@ Authors: Oliver Nash
 -/
 module
 
-public import Mathlib.Algebra.Lie.Weights.Basic
+public import Mathlib.Algebra.Lie.Weights.GenWeightSpace
+
+import Mathlib.Algebra.Lie.Engel
 
 /-!
 # Lie modules with linear weights
