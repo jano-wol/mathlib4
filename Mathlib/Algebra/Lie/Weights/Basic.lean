@@ -65,6 +65,18 @@ def weightSpace (χ : L → R) : LieSubmodule R L M where
 lemma mem_weightSpace (χ : L → R) (m : M) : m ∈ weightSpace M χ ↔ ∀ x, ⁅x, m⁆ = χ x • m := by
   simp [weightSpace]
 
+variable (M) in
+lemma exists_le_weightSpace_finrank_eq_one [Field K] [LieAlgebra K L] [Module K M] [LieModule K L M]
+    (χ : L → K) [Nontrivial (weightSpace M χ)] :
+    ∃ W ≤ weightSpace M χ, Module.finrank K W = 1 := by
+  obtain ⟨⟨v, hv⟩, hv₀⟩ := exists_ne (0 : weightSpace M χ)
+  have hle : K ∙ v ≤ (weightSpace M χ).toSubmodule :=
+    (Submodule.span_singleton_le_iff_mem _ _).mpr hv
+  refine ⟨{ toSubmodule := K ∙ v, lie_mem := ?_ }, hle, finrank_span_singleton (by simpa using hv₀)⟩
+  intro x w hw
+  rw [(mem_weightSpace χ w).mp (hle hw) x]
+  exact Submodule.smul_mem _ _ hw
+
 section notation_genWeightSpaceOf
 
 /-- Until we define `LieModule.genWeightSpaceOf`, it is useful to have some notation as follows: -/
