@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Lie.Weights.Basic
 
+import Mathlib.Algebra.Lie.Engel
+
 /-!
 # Lie modules with linear weights
 
