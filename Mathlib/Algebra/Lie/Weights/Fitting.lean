@@ -13,11 +13,11 @@ import Mathlib.Algebra.Ring.Divisibility.Lemmas
 /-!
 # Main definitions
 
-  * `LieModule.posFittingCompOf`
-  * `LieModule.posFittingComp`
-  * `LieModule.iSup_ucs_eq_genWeightSpace_zero`
-  * `LieModule.iInf_lowerCentralSeries_eq_posFittingComp`
-  * `LieModule.isCompl_genWeightSpace_zero_posFittingComp`
+* `LieModule.posFittingCompOf`
+* `LieModule.posFittingComp`
+* `LieModule.iSup_ucs_eq_genWeightSpace_zero`
+* `LieModule.iInf_lowerCentralSeries_eq_posFittingComp`
+* `LieModule.isCompl_genWeightSpace_zero_posFittingComp`
 -/
 
 @[expose] public section
